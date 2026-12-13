@@ -1,17 +1,31 @@
 package in.forceracing.bot;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+  private boolean bridgeAttached = false;
+
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
+    BotNotifier.ensureChannel(this);
+    if (Build.VERSION.SDK_INT >= 33 &&
+        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+      ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 201);
+    }
+    BotAlertJobService.schedule(this);
     GitHubUpdater.checkIfDue(this, true);
   }
 
@@ -20,7 +34,12 @@ public class MainActivity extends BridgeActivity {
     super.onResume();
     GitHubUpdater.checkIfDue(this, false);
     if (bridge != null && bridge.getWebView() != null) {
-      bridge.getWebView().setWebViewClient(new WebViewClient() {
+      WebView wv = bridge.getWebView();
+      if (!bridgeAttached) {
+        wv.addJavascriptInterface(new NativeBridge(), "ForceRacingNative");
+        bridgeAttached = true;
+      }
+      wv.setWebViewClient(new WebViewClient() {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
           Uri uri = request.getUrl();
@@ -33,6 +52,29 @@ public class MainActivity extends BridgeActivity {
           return true;
         }
       });
+    }
+  }
+
+  private final class NativeBridge {
+    @JavascriptInterface
+    public void notify(String title, String body) {
+      BotNotifier.show(getApplicationContext(), title, body);
+    }
+
+    @JavascriptInterface
+    public void setSession(String accessToken, String refreshToken) {
+      BotNotifier.saveTokens(getApplicationContext(), accessToken, refreshToken);
+      BotAlertJobService.schedule(getApplicationContext());
+    }
+
+    @JavascriptInterface
+    public void clearSession() {
+      BotNotifier.clearTokens(getApplicationContext());
+    }
+
+    @JavascriptInterface
+    public void checkForUpdates() {
+      GitHubUpdater.checkIfDue(MainActivity.this, true);
     }
   }
 
