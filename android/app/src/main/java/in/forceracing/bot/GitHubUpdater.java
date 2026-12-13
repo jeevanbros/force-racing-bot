@@ -183,11 +183,12 @@ public final class GitHubUpdater {
         } catch (Exception ignored) {}
       }
     };
-    if (Build.VERSION.SDK_INT >= 33) {
-      activity.registerReceiver(rx, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_EXPORTED);
-    } else {
-      activity.registerReceiver(rx, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE));
-    }
+    ContextCompat.registerReceiver(
+      activity,
+      rx,
+      new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
+      ContextCompat.RECEIVER_EXPORTED
+    );
   }
 
   private static boolean verifySha256(File file, String expectedHex) {
