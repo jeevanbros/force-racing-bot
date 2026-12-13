@@ -1,0 +1,26 @@
+{
+  "appId": "in.forceracing.bot",
+  "appName": "Force Racing Bot",
+  "webDir": "www",
+  "server": {
+    "url": "https://force-racing.force-racing.workers.dev/bot",
+    "cleartext": false,
+    "errorPath": "offline.html",
+    "allowNavigation": [
+      "force-racing.force-racing.workers.dev",
+      "forceracing.in"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#090b10"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "backgroundColor": "#090b10",
+      "showSpinner": false
+    }
+  }
+}

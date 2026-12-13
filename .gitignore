@@ -1,0 +1,9 @@
+node_modules/
+signing/
+*.jks
+*.keystore
+android/.gradle/
+android/build/
+android/app/build/
+build-reports/
+.DS_Store

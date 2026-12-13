@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Force Racing Bot</title>
+  <style>
+    html,body{margin:0;height:100%;background:#090b10;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;display:grid;place-items:center;padding:env(safe-area-inset-top) 20px env(safe-area-inset-bottom)}
+    .card{max-width:360px;text-align:center;background:#111524;border:1px solid #24293d;border-top:3px solid #d6001c;border-radius:14px;padding:28px 22px}
+    h1{margin:0 0 8px;font-size:1.25rem}
+    p{margin:0 0 18px;color:#94a3b8;font-size:.95rem;line-height:1.5}
+    button{background:#d6001c;color:#fff;border:0;border-radius:8px;padding:12px 20px;font-weight:700;font-size:.95rem;cursor:pointer;min-height:44px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>You are offline</h1>
+    <p>Force Racing Bot requires an internet connection. Check your network and try again.</p>
+    <button type="button" onclick="location.replace('https://force-racing.force-racing.workers.dev/bot')">Retry</button>
+  </div>
+  <script>
+    if (typeof Promise === 'undefined' || typeof fetch === 'undefined') {
+      document.querySelector('h1').textContent = 'WebView update required';
+      document.querySelector('p').textContent = 'Please update "Android System WebView" from Google Play to run Force Racing Bot.';
+    }
+  </script>
+</body>
+</html>

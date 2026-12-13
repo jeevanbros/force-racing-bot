@@ -1,0 +1,72 @@
+name: Release Android APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies and sync Capacitor
+        run: |
+          npm ci
+          npx cap sync android
+
+      - name: Decode signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          mkdir -p signing
+          echo "$KEYSTORE_B64" | base64 --decode > signing/release.jks
+
+      - name: Compute versionCode and versionName
+        id: ver
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VC=$(date +%s)
+          echo "VERSION_NAME=${TAG}" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=${VC}" >> "$GITHUB_ENV"
+
+      - name: Lint, Unit Test, and Build Signed Release APK
+        working-directory: android
+        env:
+          KEYSTORE_FILE: ${{ github.workspace }}/signing/release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew lintRelease testReleaseUnitTest assembleRelease
+
+      - name: Verify APK alignment and signature
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+          cp "$APK" app-release.apk
+          sha256sum app-release.apk > app-release.apk.sha256
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            app-release.apk
+            app-release.apk.sha256
