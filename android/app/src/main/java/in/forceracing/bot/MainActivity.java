@@ -6,11 +6,15 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import androidx.core.app.ActivityCompat;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.BridgeActivity;
 
@@ -21,12 +25,18 @@ public class MainActivity extends BridgeActivity {
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
     BotNotifier.ensureChannel(this);
-    if (Build.VERSION.SDK_INT >= 33 &&
-        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-      ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 201);
-    }
     BotAlertJobService.schedule(this);
     GitHubUpdater.checkIfDue(this, true);
+    new Handler(Looper.getMainLooper()).postDelayed(this::promptNotificationsIfNeeded, 1200);
+  }
+
+  private void promptNotificationsIfNeeded() {
+    if (isFinishing()) return;
+    if (Build.VERSION.SDK_INT >= 33) {
+      if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+        ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 201);
+      }
+    }
   }
 
   @Override
@@ -70,6 +80,27 @@ public class MainActivity extends BridgeActivity {
     @JavascriptInterface
     public void clearSession() {
       BotNotifier.clearTokens(getApplicationContext());
+    }
+
+    @JavascriptInterface
+    public void requestNotifications() {
+      runOnUiThread(() -> {
+        if (Build.VERSION.SDK_INT >= 33) {
+          if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            if (ActivityCompat.shouldShowRequestPermissionRationale(MainActivity.this, Manifest.permission.POST_NOTIFICATIONS)) {
+              ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 201);
+            } else {
+              ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 201);
+            }
+            return;
+          }
+        }
+        if (!NotificationManagerCompat.from(MainActivity.this).areNotificationsEnabled()) {
+          Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+          startActivity(i);
+        }
+      });
     }
 
     @JavascriptInterface
