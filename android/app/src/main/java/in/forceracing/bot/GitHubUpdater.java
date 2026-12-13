@@ -36,16 +36,18 @@ public final class GitHubUpdater {
   private static final String PREFS = "fr_updater_prefs";
   private static final String KEY_LAST_CHECK = "last_check_ms";
   private static final String CHANNEL_ID = "Updates";
-  private static final long TWELVE_HOURS_MS = 12L * 60L * 60L * 1000L;
+  private static final long RECHECK_COOLDOWN_MS = 10L * 1000L;
+  private static volatile boolean dialogOpen = false;
+  private static volatile long lastCheckMemoryMs = 0L;
 
   private GitHubUpdater() {}
 
   public static void checkIfDue(final Activity activity, boolean forceOnLaunch) {
-    SharedPreferences sp = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    if (dialogOpen) return;
     long now = System.currentTimeMillis();
-    long last = sp.getLong(KEY_LAST_CHECK, 0L);
-    if (!forceOnLaunch && (now - last) < TWELVE_HOURS_MS) return;
-    sp.edit().putLong(KEY_LAST_CHECK, now).apply();
+    if (!forceOnLaunch && (now - lastCheckMemoryMs) < RECHECK_COOLDOWN_MS) return;
+    lastCheckMemoryMs = now;
+    activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(KEY_LAST_CHECK, now).apply();
 
     new Thread(() -> {
       try {
@@ -84,13 +86,19 @@ public final class GitHubUpdater {
         if (expectedSha == null) return;
 
         activity.runOnUiThread(() -> {
-          if (activity.isFinishing()) return;
+          if (activity.isFinishing() || dialogOpen) return;
+          dialogOpen = true;
           showUpdateNotification(activity, tag);
           new AlertDialog.Builder(activity)
             .setTitle("Update available (" + tag + ")")
-            .setMessage("A newer version of Force Racing Bot is ready to download and verify.")
-            .setPositiveButton("Update", (d, w) -> downloadAndInstall(activity, finalApkUrl, expectedSha, tag))
-            .setNegativeButton("Later", null)
+            .setMessage("A newer version of Force Racing Bot is ready to download and install.")
+            .setCancelable(false)
+            .setPositiveButton("Update", (d, w) -> {
+              dialogOpen = false;
+              android.widget.Toast.makeText(activity, "Downloading " + tag + " in background...", android.widget.Toast.LENGTH_SHORT).show();
+              downloadAndInstall(activity, finalApkUrl, expectedSha, tag);
+            })
+            .setNegativeButton("Later", (d, w) -> dialogOpen = false)
             .show();
         });
       } catch (Exception ignored) {

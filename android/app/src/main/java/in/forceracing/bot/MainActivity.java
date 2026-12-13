@@ -42,7 +42,7 @@ public class MainActivity extends BridgeActivity {
   @Override
   public void onResume() {
     super.onResume();
-    GitHubUpdater.checkIfDue(this, false);
+    GitHubUpdater.checkIfDue(this, true);
     if (bridge != null && bridge.getWebView() != null) {
       WebView wv = bridge.getWebView();
       if (!bridgeAttached) {
