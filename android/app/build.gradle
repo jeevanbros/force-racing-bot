@@ -10,8 +10,10 @@ android {
         applicationId "in.forceracing.bot"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode (System.getenv("VERSION_CODE") ?: "1").toInteger()
-        versionName (System.getenv("VERSION_NAME") ?: "v1.0.0")
+        def envVersionCode = System.getenv("VERSION_CODE")
+        versionCode((envVersionCode != null && !envVersionCode.trim().isEmpty()) ? envVersionCode.trim().toInteger() : 1)
+        def envVersionName = System.getenv("VERSION_NAME")
+        versionName((envVersionName != null && !envVersionName.trim().isEmpty()) ? envVersionName.trim() : "v1.0.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
