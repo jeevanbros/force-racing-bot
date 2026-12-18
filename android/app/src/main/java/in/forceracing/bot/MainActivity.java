@@ -27,9 +27,6 @@ public class MainActivity extends BridgeActivity {
     super.onCreate(savedInstanceState);
     BotNotifier.ensureChannel(this);
     BotAlertJobService.schedule(this);
-    if (BotNotifier.hasSession(this)) {
-      BotMonitorService.start(this);
-    }
     if (Build.VERSION.SDK_INT >= 33 &&
         ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
       ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 201);
@@ -81,13 +78,11 @@ public class MainActivity extends BridgeActivity {
       BotNotifier.saveTokens(getApplicationContext(), accessToken, refreshToken);
       BotNotifier.seedLatestIfUnset(getApplicationContext());
       BotAlertJobService.schedule(getApplicationContext());
-      BotMonitorService.start(getApplicationContext());
     }
 
     @JavascriptInterface
     public void clearSession() {
       BotNotifier.clearTokens(getApplicationContext());
-      BotMonitorService.stop(getApplicationContext());
     }
 
     @JavascriptInterface

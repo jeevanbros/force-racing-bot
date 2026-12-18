@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Force Racing Bot</string>
-    <string name="title_activity_main">Force Racing Bot</string>
+    <string name="app_name">Force Racing</string>
+    <string name="title_activity_main">Force Racing</string>
     <string name="package_name">in.forceracing.bot</string>
     <string name="custom_url_scheme">in.forceracing.bot</string>
 </resources>

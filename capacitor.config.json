@@ -1,6 +1,6 @@
 {
   "appId": "in.forceracing.bot",
-  "appName": "Force Racing Bot",
+  "appName": "Force Racing",
   "webDir": "www",
   "server": {
     "url": "https://force-racing.force-racing.workers.dev/bot",
