@@ -1,4 +1,4 @@
-﻿package in.forceracing.bot;
+package in.forceracing.bot;
 
 import android.Manifest;
 import android.app.Activity;
