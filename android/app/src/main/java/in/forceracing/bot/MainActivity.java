@@ -3,11 +3,10 @@ package in.forceracing.bot;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
@@ -16,6 +15,8 @@ import android.webkit.WebViewClient;
 import androidx.core.app.ActivityCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -26,22 +27,20 @@ public class MainActivity extends BridgeActivity {
     super.onCreate(savedInstanceState);
     BotNotifier.ensureChannel(this);
     BotAlertJobService.schedule(this);
-    GitHubUpdater.checkIfDue(this, true);
-    new Handler(Looper.getMainLooper()).postDelayed(this::promptNotificationsIfNeeded, 1200);
-  }
-
-  private void promptNotificationsIfNeeded() {
-    if (isFinishing()) return;
-    if (Build.VERSION.SDK_INT >= 33) {
-      if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-        ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 201);
-      }
+    if (BotNotifier.hasSession(this)) {
+      BotMonitorService.start(this);
     }
+    if (Build.VERSION.SDK_INT >= 33 &&
+        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+      ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 201);
+    }
+    GitHubUpdater.checkIfDue(this, true);
   }
 
   @Override
   public void onResume() {
     super.onResume();
+    BotNotifier.setForegroundActive(true);
     GitHubUpdater.checkIfDue(this, true);
     if (bridge != null && bridge.getWebView() != null) {
       WebView wv = bridge.getWebView();
@@ -65,6 +64,12 @@ public class MainActivity extends BridgeActivity {
     }
   }
 
+  @Override
+  public void onPause() {
+    BotNotifier.setForegroundActive(false);
+    super.onPause();
+  }
+
   private final class NativeBridge {
     @JavascriptInterface
     public void notify(String title, String body) {
@@ -74,12 +79,24 @@ public class MainActivity extends BridgeActivity {
     @JavascriptInterface
     public void setSession(String accessToken, String refreshToken) {
       BotNotifier.saveTokens(getApplicationContext(), accessToken, refreshToken);
+      BotNotifier.seedLatestIfUnset(getApplicationContext());
       BotAlertJobService.schedule(getApplicationContext());
+      BotMonitorService.start(getApplicationContext());
     }
 
     @JavascriptInterface
     public void clearSession() {
       BotNotifier.clearTokens(getApplicationContext());
+      BotMonitorService.stop(getApplicationContext());
+    }
+
+    @JavascriptInterface
+    public void requestCamera() {
+      runOnUiThread(() -> {
+        if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+          ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.CAMERA}, 202);
+        }
+      });
     }
 
     @JavascriptInterface
@@ -104,8 +121,28 @@ public class MainActivity extends BridgeActivity {
     }
 
     @JavascriptInterface
+    public String getAppVersion() {
+      return BuildConfig.VERSION_NAME;
+    }
+
+    @JavascriptInterface
     public void checkForUpdates() {
       GitHubUpdater.checkIfDue(MainActivity.this, true);
+    }
+
+    @JavascriptInterface
+    public void setStatusBarTheme(boolean isLight, String colorHex) {
+      runOnUiThread(() -> {
+        try {
+          if (colorHex != null && colorHex.startsWith("#")) {
+            getWindow().setStatusBarColor(Color.parseColor(colorHex));
+          }
+          WindowInsetsControllerCompat wic = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+          if (wic != null) {
+            wic.setAppearanceLightStatusBars(isLight);
+          }
+        } catch (Exception ignored) {}
+      });
     }
   }
 

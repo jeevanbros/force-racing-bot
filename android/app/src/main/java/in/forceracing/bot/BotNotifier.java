@@ -27,8 +27,19 @@ public final class BotNotifier {
   private static final String KEY_REFRESH = "refresh_token";
   private static final String KEY_LAST_ID = "last_msg_id";
   private static final String BASE_URL = "https://force-racing.force-racing.workers.dev";
+  private static volatile boolean foregroundActive = false;
 
   private BotNotifier() {}
+
+  public static void setForegroundActive(boolean active) {
+    foregroundActive = active;
+  }
+
+  public static boolean hasSession(Context ctx) {
+    if (ctx == null) return false;
+    SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    return !sp.getString(KEY_ACCESS, "").isEmpty() || !sp.getString(KEY_REFRESH, "").isEmpty();
+  }
 
   public static void ensureChannel(Context ctx) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -81,14 +92,27 @@ public final class BotNotifier {
     ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
       .remove(KEY_ACCESS)
       .remove(KEY_REFRESH)
+      .remove(KEY_LAST_ID)
       .apply();
   }
 
-  public static void pollLatestAndNotify(Context ctx) {
+  public static void seedLatestIfUnset(Context ctx) {
+    if (ctx == null) return;
+    SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    if (!sp.getString(KEY_LAST_ID, "").isEmpty()) return;
+    final Context appCtx = ctx.getApplicationContext();
+    new Thread(() -> pollLatestAndNotifyInternal(appCtx, false)).start();
+  }
+
+  public static boolean pollLatestAndNotify(Context ctx) {
+    return pollLatestAndNotifyInternal(ctx, true);
+  }
+
+  private static synchronized boolean pollLatestAndNotifyInternal(Context ctx, boolean notifyIfNew) {
     SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     String access = sp.getString(KEY_ACCESS, "");
     String refresh = sp.getString(KEY_REFRESH, "");
-    if (access.isEmpty() && refresh.isEmpty()) return;
+    if (access.isEmpty() && refresh.isEmpty()) return false;
 
     try {
       JSONObject latest = fetchLatest(access);
@@ -99,29 +123,35 @@ public final class BotNotifier {
           latest = fetchLatest(next[0]);
         }
       }
-      if (latest == null) return;
+      if (latest == null) return false;
       String msgId = latest.optString("id", "");
       String body = latest.optString("body", "");
       String title = latest.optString("title", "Force Racing Bot");
-      if (body.isEmpty()) return;
+      if (body.isEmpty()) return true;
 
       String marker = !msgId.isEmpty() ? msgId : body;
       String prev = sp.getString(KEY_LAST_ID, "");
       if (prev.isEmpty()) {
         sp.edit().putString(KEY_LAST_ID, marker).apply();
-        return;
+        return true;
       }
       if (!prev.equals(marker)) {
         sp.edit().putString(KEY_LAST_ID, marker).apply();
-        show(ctx, title, body);
+        if (notifyIfNew && !foregroundActive) {
+          show(ctx, title, body);
+        }
       }
-    } catch (Exception ignored) {}
+      return true;
+    } catch (Exception ignored) {
+      return false;
+    }
   }
 
   private static JSONObject fetchLatest(String access) {
     if (access == null || access.isEmpty()) return null;
+    HttpURLConnection conn = null;
     try {
-      HttpURLConnection conn = (HttpURLConnection) new URL(BASE_URL + "/api/bot/push/latest").openConnection();
+      conn = (HttpURLConnection) new URL(BASE_URL + "/api/bot/push/latest").openConnection();
       conn.setRequestMethod("GET");
       conn.setConnectTimeout(8000);
       conn.setReadTimeout(8000);
@@ -135,12 +165,15 @@ public final class BotNotifier {
       return new JSONObject(sb.toString());
     } catch (Exception e) {
       return null;
+    } finally {
+      if (conn != null) conn.disconnect();
     }
   }
 
   private static String[] refreshTokens(String refresh) {
+    HttpURLConnection conn = null;
     try {
-      HttpURLConnection conn = (HttpURLConnection) new URL(BASE_URL + "/api/bot/auth/refresh").openConnection();
+      conn = (HttpURLConnection) new URL(BASE_URL + "/api/bot/auth/refresh").openConnection();
       conn.setRequestMethod("POST");
       conn.setDoOutput(true);
       conn.setConnectTimeout(8000);
@@ -161,6 +194,8 @@ public final class BotNotifier {
       return (!a.isEmpty() && !r.isEmpty()) ? new String[]{a, r} : null;
     } catch (Exception e) {
       return null;
+    } finally {
+      if (conn != null) conn.disconnect();
     }
   }
 }
