@@ -1,4 +1,4 @@
-package in.forceracing.bot;
+﻿package in.forceracing.bot;
 
 import android.Manifest;
 import android.app.NotificationChannel;
@@ -67,7 +67,7 @@ public final class BotNotifier {
     NotificationCompat.Builder nb = new NotificationCompat.Builder(ctx, CHANNEL_ID)
       .setSmallIcon(R.mipmap.ic_launcher)
       .setLargeIcon(BitmapFactory.decodeResource(ctx.getResources(), R.mipmap.ic_launcher))
-      .setContentTitle(title != null && !title.isEmpty() ? title : "Force Racing Bot")
+      .setContentTitle(title != null && !title.isEmpty() ? title : "Force Racing")
       .setContentText(body)
       .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
       .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -126,7 +126,7 @@ public final class BotNotifier {
       if (latest == null) return false;
       String msgId = latest.optString("id", "");
       String body = latest.optString("body", "");
-      String title = latest.optString("title", "Force Racing Bot");
+      String title = latest.optString("title", "Force Racing");
       if (body.isEmpty()) return true;
 
       String marker = !msgId.isEmpty() ? msgId : body;

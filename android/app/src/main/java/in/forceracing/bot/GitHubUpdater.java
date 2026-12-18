@@ -1,4 +1,4 @@
-package in.forceracing.bot;
+﻿package in.forceracing.bot;
 
 import android.Manifest;
 import android.app.Activity;
@@ -91,7 +91,7 @@ public final class GitHubUpdater {
           showUpdateNotification(activity, tag);
           new AlertDialog.Builder(activity)
             .setTitle("Update available (" + tag + ")")
-            .setMessage("A newer version of Force Racing Bot is ready to download and install.")
+            .setMessage("A newer version of Force Racing is ready to download and install.")
             .setCancelable(false)
             .setPositiveButton("Update", (d, w) -> {
               dialogOpen = false;
@@ -138,7 +138,7 @@ public final class GitHubUpdater {
     }
     NotificationCompat.Builder b = new NotificationCompat.Builder(activity, CHANNEL_ID)
       .setSmallIcon(R.mipmap.ic_launcher)
-      .setContentTitle("Force Racing Bot " + tag + " available")
+      .setContentTitle("Force Racing " + tag + " available")
       .setContentText("Open the app to download and install the verified update.")
       .setAutoCancel(true);
     nm.notify(2026, b.build());
@@ -149,7 +149,7 @@ public final class GitHubUpdater {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !activity.getPackageManager().canRequestPackageInstalls()) {
       new AlertDialog.Builder(activity)
         .setTitle("Allow app installs")
-        .setMessage("Enable \"Allow from this source\" for Force Racing Bot to install updates.")
+        .setMessage("Enable \"Allow from this source\" for Force Racing to install updates.")
         .setPositiveButton("Open Settings", (d, w) -> {
           Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + activity.getPackageName()));
           activity.startActivity(intent);
@@ -165,7 +165,7 @@ public final class GitHubUpdater {
     DownloadManager dm = (DownloadManager) activity.getSystemService(Context.DOWNLOAD_SERVICE);
     if (dm == null) return;
     DownloadManager.Request req = new DownloadManager.Request(Uri.parse(apkUrl))
-      .setTitle("Force Racing Bot " + tag)
+      .setTitle("Force Racing " + tag)
       .setDescription("Downloading verified update")
       .setDestinationUri(Uri.fromFile(outFile))
       .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
