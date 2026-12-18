@@ -59,9 +59,15 @@ public final class BotNotifier {
       return;
     }
     ensureChannel(ctx);
-    Intent intent = new Intent(ctx, MainActivity.class)
-      .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-    PendingIntent pi = PendingIntent.getActivity(ctx, 1001, intent,
+    int notifId = (int) (System.currentTimeMillis() & 0x7fffffff);
+    Intent intent = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
+    if (intent == null) {
+      intent = new Intent(ctx, MainActivity.class);
+      intent.setAction(Intent.ACTION_MAIN);
+      intent.addCategory(Intent.CATEGORY_LAUNCHER);
+    }
+    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    PendingIntent pi = PendingIntent.getActivity(ctx, notifId, intent,
       PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
     NotificationCompat.Builder nb = new NotificationCompat.Builder(ctx, CHANNEL_ID)
@@ -77,7 +83,7 @@ public final class BotNotifier {
 
     NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
     if (nm != null) {
-      nm.notify((int) (System.currentTimeMillis() & 0x7fffffff), nb.build());
+      nm.notify(notifId, nb.build());
     }
   }
 
