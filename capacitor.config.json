@@ -3,7 +3,6 @@
   "appName": "Force Racing",
   "webDir": "www",
   "server": {
-    "url": "https://force-racing.force-racing.workers.dev/bot",
     "cleartext": false,
     "errorPath": "offline.html",
     "allowNavigation": [

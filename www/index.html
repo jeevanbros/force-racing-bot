@@ -3,11 +3,112 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://force-racing.force-racing.workers.dev https://forceracing.in 'unsafe-inline' data: blob:; frame-src 'self' https://force-racing.force-racing.workers.dev https://forceracing.in; connect-src 'self' https://force-racing.force-racing.workers.dev https://forceracing.in;">
   <title>Force Racing</title>
-  <style>html,body{margin:0;height:100%;background:#090b10;color:#fff;display:grid;place-items:center;font-family:system-ui,sans-serif}</style>
+  <style>
+    :root { --bg: #090b10; --accent: #d6001c; --glass: rgba(15,18,26,.88); --border: rgba(255,255,255,.16); }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; width: 100%; overflow: hidden; background: var(--bg); color: #fff; font-family: system-ui, -apple-system, sans-serif; }
+    .track {
+      display: flex;
+      width: 200%;
+      height: 100%;
+      transition: transform .34s cubic-bezier(.22, .61, .36, 1);
+      will-change: transform;
+    }
+    .track.is-finance { transform: translateX(-50%); }
+    .pane { width: 50%; height: 100%; border: 0; background: var(--bg); }
+    .switcher {
+      position: fixed;
+      left: 50%;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 28px rgba(0,0,0,.45);
+    }
+    .switch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 0;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font: 700 12px/1 system-ui, sans-serif;
+      letter-spacing: .04em;
+      color: #cbd5e1;
+      background: transparent;
+      cursor: pointer;
+      transition: background .2s ease, color .2s ease;
+    }
+    .switch-btn.is-active { background: var(--accent); color: #fff; }
+  </style>
 </head>
 <body>
-  <p>Connecting to Force Racing…</p>
-  <script>location.replace('https://force-racing.force-racing.workers.dev/bot');</script>
+  <div class="track" id="track">
+    <iframe
+      id="frame-racing"
+      class="pane"
+      title="Force Racing App"
+      src="https://force-racing.force-racing.workers.dev/bot"
+      referrerpolicy="strict-origin-when-cross-origin"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
+    ></iframe>
+    <iframe
+      id="frame-finance"
+      class="pane"
+      title="Force Racing Finance"
+      src="./finance/index.html"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-downloads"
+    ></iframe>
+  </div>
+
+  <nav class="switcher" aria-label="Switch Force Racing Mode">
+    <button type="button" class="switch-btn is-active" id="btn-racing" aria-pressed="true">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2 3 14h7l-1 8 10-12h-7z"/></svg>
+      <span>Racing</span>
+    </button>
+    <button type="button" class="switch-btn" id="btn-finance" aria-pressed="false">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+      <span>Finance</span>
+    </button>
+  </nav>
+
+  <script>
+    (function () {
+      const track = document.getElementById('track');
+      const btnRacing = document.getElementById('btn-racing');
+      const btnFinance = document.getElementById('btn-finance');
+      let mode = 'racing';
+
+      function setMode(next) {
+        mode = next === 'finance' ? 'finance' : 'racing';
+        track.classList.toggle('is-finance', mode === 'finance');
+        btnRacing.classList.toggle('is-active', mode === 'racing');
+        btnFinance.classList.toggle('is-active', mode === 'finance');
+        btnRacing.setAttribute('aria-pressed', String(mode === 'racing'));
+        btnFinance.setAttribute('aria-pressed', String(mode === 'finance'));
+      }
+
+      btnRacing.addEventListener('click', () => setMode('racing'));
+      btnFinance.addEventListener('click', () => setMode('finance'));
+
+      // Swipe gesture on switcher pill for quick one-thumb slide
+      let startX = 0;
+      const bar = document.querySelector('.switcher');
+      bar.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive: true });
+      bar.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - startX;
+        if (Math.abs(dx) > 28) setMode(dx < 0 ? 'finance' : 'racing');
+      }, { passive: true });
+    })();
+  </script>
 </body>
 </html>
