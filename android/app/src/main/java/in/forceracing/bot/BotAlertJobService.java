@@ -8,19 +8,32 @@ import android.content.ComponentName;
 import android.content.Context;
 
 public class BotAlertJobService extends JobService {
-  private static final int JOB_ID = 4207;
+  private static final int PERIODIC_JOB_ID = 4207;
+  private static final int FAST_JOB_ID = 4208;
 
   public static void schedule(Context ctx) {
     JobScheduler js = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
     if (js == null) return;
-    JobInfo existing = js.getPendingJob(JOB_ID);
-    if (existing != null) return;
-    JobInfo info = new JobInfo.Builder(JOB_ID, new ComponentName(ctx, BotAlertJobService.class))
+    if (js.getPendingJob(PERIODIC_JOB_ID) == null) {
+      JobInfo periodic = new JobInfo.Builder(PERIODIC_JOB_ID, new ComponentName(ctx, BotAlertJobService.class))
+        .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+        .setPeriodic(15L * 60L * 1000L)
+        .setPersisted(true)
+        .build();
+      js.schedule(periodic);
+    }
+    scheduleFastCheck(ctx);
+  }
+
+  public static void scheduleFastCheck(Context ctx) {
+    JobScheduler js = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+    if (js == null) return;
+    JobInfo fast = new JobInfo.Builder(FAST_JOB_ID, new ComponentName(ctx, BotAlertJobService.class))
       .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-      .setPeriodic(15L * 60L * 1000L)
-      .setPersisted(true)
+      .setMinimumLatency(60L * 1000L)
+      .setOverrideDeadline(120L * 1000L)
       .build();
-    js.schedule(info);
+    js.schedule(fast);
   }
 
   @Override
@@ -29,6 +42,7 @@ public class BotAlertJobService extends JobService {
       try {
         BotNotifier.pollLatestAndNotify(getApplicationContext());
       } finally {
+        scheduleFastCheck(getApplicationContext());
         jobFinished(params, false);
       }
     }).start();

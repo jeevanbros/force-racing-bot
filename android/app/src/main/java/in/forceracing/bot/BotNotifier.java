@@ -53,6 +53,22 @@ public final class BotNotifier {
     }
   }
 
+  private static boolean isApplicationSubmission(String title, String body) {
+    String hay = ((title != null ? title : "") + " " + (body != null ? body : "")).toUpperCase();
+    return hay.contains("NEW RECRUITMENT")
+      || hay.contains("NEW SPONSOR")
+      || hay.contains("NEW CONTACT")
+      || hay.contains("NEW DONAT")
+      || hay.contains("NEW REGISTRATION")
+      || hay.contains("NEW SUBMISSION")
+      || hay.contains("SUBMISSION RECEIVED")
+      || hay.contains("FR-REC-2026-")
+      || hay.contains("FR-SPN-2026-")
+      || hay.contains("FR-CNT-2026-")
+      || hay.contains("FR26-SIM-")
+      || hay.contains("FORCE RACING ID:");
+  }
+
   public static void show(Context ctx, String title, String body) {
     if (Build.VERSION.SDK_INT >= 33 &&
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -66,6 +82,7 @@ public final class BotNotifier {
       intent.setAction(Intent.ACTION_MAIN);
       intent.addCategory(Intent.CATEGORY_LAUNCHER);
     }
+    intent.putExtra("from_notification", true);
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
     PendingIntent pi = PendingIntent.getActivity(ctx, notifId, intent,
       PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -143,7 +160,7 @@ public final class BotNotifier {
       }
       if (!prev.equals(marker)) {
         sp.edit().putString(KEY_LAST_ID, marker).apply();
-        if (notifyIfNew && !foregroundActive) {
+        if (notifyIfNew && !foregroundActive && isApplicationSubmission(title, body)) {
           show(ctx, title, body);
         }
       }
