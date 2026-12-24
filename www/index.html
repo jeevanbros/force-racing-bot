@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://force-racing.force-racing.workers.dev https://forceracing.in 'unsafe-inline' data: blob:; frame-src 'self' https://force-racing.force-racing.workers.dev https://forceracing.in; connect-src 'self' https://force-racing.force-racing.workers.dev https://forceracing.in;">
   <title>Force Racing</title>
   <style>
-    :root { --bg: #090b10; --accent: #d6001c; --glass: #111520; --border: rgba(255,255,255,.14); }
+    :root { --bg: #0b0e14; --accent: #ef4444; --glass: #121722; --border: #262f42; }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0;
@@ -96,23 +96,37 @@
         id="frame-racing"
         class="pane"
         title="Force Racing App"
-        src="https://force-racing.force-racing.workers.dev/bot"
+        src="about:blank"
         referrerpolicy="strict-origin-when-cross-origin"
-        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation allow-downloads"
       ></iframe>
       <iframe
         id="frame-finance"
         class="pane"
         title="Force Racing Finance"
-        src="https://force-racing.force-racing.workers.dev/finance/"
+        src="about:blank"
         referrerpolicy="strict-origin-when-cross-origin"
-        sandbox="allow-scripts allow-same-origin allow-forms allow-downloads"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"
       ></iframe>
     </div>
   </main>
 
   <script>
     (function () {
+      const bust = Date.now();
+      document.getElementById('frame-racing').src = 'https://force-racing.force-racing.workers.dev/bot?v=' + bust;
+      document.getElementById('frame-finance').src = 'https://force-racing.force-racing.workers.dev/finance/?v=' + bust;
+
+      window.addEventListener('message', (e) => {
+        if (e.data && e.data.type === 'fr_open_external' && typeof e.data.url === 'string') {
+          if (window.ForceRacingNative && window.ForceRacingNative.openExternal) {
+            window.ForceRacingNative.openExternal(e.data.url);
+          } else {
+            window.open(e.data.url, '_blank', 'noopener');
+          }
+        }
+      });
+
       const track = document.getElementById('track');
       const btnRacing = document.getElementById('btn-racing');
       const btnFinance = document.getElementById('btn-finance');
