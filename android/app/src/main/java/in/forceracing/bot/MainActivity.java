@@ -54,7 +54,11 @@ public class MainActivity extends BridgeActivity {
               (host.equals("force-racing.force-racing.workers.dev") || host.equals("forceracing.in"))) {
             return false;
           }
-          startActivity(new Intent(Intent.ACTION_VIEW, uri));
+          try {
+            Intent ext = new Intent(Intent.ACTION_VIEW, uri);
+            ext.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(ext);
+          } catch (Exception ignored) {}
           return true;
         }
       });
@@ -71,6 +75,18 @@ public class MainActivity extends BridgeActivity {
     @JavascriptInterface
     public void notify(String title, String body) {
       BotNotifier.show(getApplicationContext(), title, body);
+    }
+
+    @JavascriptInterface
+    public void openExternal(String url) {
+      runOnUiThread(() -> {
+        if (url == null || url.trim().isEmpty()) return;
+        try {
+          Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url.trim()));
+          i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+          startActivity(i);
+        } catch (Exception ignored) {}
+      });
     }
 
     @JavascriptInterface

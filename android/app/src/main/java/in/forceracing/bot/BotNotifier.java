@@ -160,7 +160,7 @@ public final class BotNotifier {
       }
       if (!prev.equals(marker)) {
         sp.edit().putString(KEY_LAST_ID, marker).apply();
-        if (notifyIfNew && !foregroundActive && isApplicationSubmission(title, body)) {
+        if (notifyIfNew && !foregroundActive) {
           show(ctx, title, body);
         }
       }
