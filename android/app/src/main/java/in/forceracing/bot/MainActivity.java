@@ -54,6 +54,10 @@ public class MainActivity extends BridgeActivity {
               (host.equals("force-racing.force-racing.workers.dev") || host.equals("forceracing.in"))) {
             return false;
           }
+          String scheme = uri.getScheme() != null ? uri.getScheme().toLowerCase() : "";
+          if (!"https".equals(scheme) && !"mailto".equals(scheme) && !"tel".equals(scheme)) {
+            return true;
+          }
           try {
             Intent ext = new Intent(Intent.ACTION_VIEW, uri);
             ext.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -72,17 +76,36 @@ public class MainActivity extends BridgeActivity {
   }
 
   private final class NativeBridge {
+    private boolean isTrustedOrigin() {
+      if (bridge == null || bridge.getWebView() == null) return false;
+      String currentUrl = bridge.getWebView().getUrl();
+      if (currentUrl == null) return false;
+      try {
+        Uri u = Uri.parse(currentUrl);
+        String scheme = u.getScheme() != null ? u.getScheme().toLowerCase() : "";
+        String host = u.getHost() != null ? u.getHost().toLowerCase() : "";
+        if ("https".equals(scheme) && ("force-racing.force-racing.workers.dev".equals(host) || "forceracing.in".equals(host))) return true;
+        if (("http".equals(scheme) || "https".equals(scheme) || "capacitor".equals(scheme)) && "localhost".equals(host)) return true;
+      } catch (Exception ignored) {}
+      return false;
+    }
+
     @JavascriptInterface
     public void notify(String title, String body) {
+      if (!isTrustedOrigin()) return;
       BotNotifier.show(getApplicationContext(), title, body);
     }
 
     @JavascriptInterface
     public void openExternal(String url) {
+      if (!isTrustedOrigin()) return;
       runOnUiThread(() -> {
         if (url == null || url.trim().isEmpty()) return;
         try {
-          Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url.trim()));
+          Uri parsed = Uri.parse(url.trim());
+          String scheme = parsed.getScheme() != null ? parsed.getScheme().toLowerCase() : "";
+          if (!"https".equals(scheme) && !"mailto".equals(scheme) && !"tel".equals(scheme)) return;
+          Intent i = new Intent(Intent.ACTION_VIEW, parsed);
           i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
           startActivity(i);
         } catch (Exception ignored) {}
@@ -91,6 +114,7 @@ public class MainActivity extends BridgeActivity {
 
     @JavascriptInterface
     public void setSession(String accessToken, String refreshToken) {
+      if (!isTrustedOrigin()) return;
       BotNotifier.saveTokens(getApplicationContext(), accessToken, refreshToken);
       BotNotifier.seedLatestIfUnset(getApplicationContext());
       BotAlertJobService.schedule(getApplicationContext());
@@ -98,6 +122,7 @@ public class MainActivity extends BridgeActivity {
 
     @JavascriptInterface
     public void clearSession() {
+      if (!isTrustedOrigin()) return;
       BotNotifier.clearTokens(getApplicationContext());
     }
 

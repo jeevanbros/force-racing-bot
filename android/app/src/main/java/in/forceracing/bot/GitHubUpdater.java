@@ -195,7 +195,7 @@ public final class GitHubUpdater {
       activity,
       rx,
       new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-      ContextCompat.RECEIVER_EXPORTED
+      ContextCompat.RECEIVER_NOT_EXPORTED
     );
   }
 
